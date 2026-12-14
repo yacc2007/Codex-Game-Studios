@@ -7,15 +7,33 @@ import re
 import tempfile
 
 from behavior import snapshot
-from cases import inventory, ALIASES
+from cases import inventory, ALIASES, representatives
+from datetime import date
+import subprocess
+from expectations import check, observed
 from expectations import SKILLS, ROLES, missing, parse
 from studio import ROOT, digest, git, require
 from unity import deploy
 
 RULES = {"skills": parse(SKILLS), "agents": parse(ROLES)}
-# 每个测试的实际输入分支单独标识，避免把缺数据测试算作成功路径。
-BRANCHES = {"asset-audit":"5", "security-audit":"4", "ux-review":"2", "design-review":"2",
-            "test-evidence-review":"2", "story-readiness":"2", "team-release":"stage guard"}
+def environment():
+    scripts = ("regress", "cases", "context", "scenarios")
+    version = digest(b"".join(Path(__file__).with_name(name + ".py").read_bytes() for name in scripts))
+    return dict(suite=version, cli=subprocess.check_output(["codex", "--version"], text=True).strip())
+
+
+def checksum(row):
+    return digest(json.dumps({k:v for k,v in row.items() if k != "checksum"}, sort_keys=True).encode())
+
+
+def current(row, key, spec, tree, env):
+    # 日期相关用例次日重新执行。校验整个记录，防止错配输入、输出和工具事件。
+    if key.split("/")[1] in {"sprint-status","next-step","help","bug-triage","sprint-plan",
+                             "qa-plan","team-qa","retrospective"} and row.get("date") != date.today().isoformat():
+        return False
+    return (row.get("key") == key and row.get("tree") == tree and row.get("spec") == spec["hash"]
+            and all(row.get(k) == v for k,v in env.items()) and row.get("status") == "CAPTURED"
+            and row.get("prompt") and row.get("fixture") and row.get("checksum") == checksum(row))
 
 
 def assess(row):
@@ -39,14 +57,28 @@ def assess(row):
         actions = [(i, e) for i,e in enumerate(events) if e["type"] == "collab_tool_call" and e["status"] == "completed"]
         spawns = [i for i,e in actions if e["tool"] == "spawn_agent" and e["receiver_thread_ids"]]
         expect(len(spawns) == 1 and any(e["tool"] == "wait" and i > spawns[0] for i,e in actions), "missing spawn/wait")
-        expect(not commands, "parent used shell")
+        if len(spawns) == 1:
+            child = events[spawns[0]]["receiver_thread_ids"][0]
+            waits = [e for i,e in actions if e["tool"] == "wait" and i > spawns[0]]
+            for wait in waits:
+                targets = wait.get("receiver_thread_ids", [])
+                expect(not targets or child in targets, "different child")
+                states = wait.get("agents_states", {})
+                if states:
+                    expect(child in states, "different child state")
+                    message = states.get(child, {}).get("message")
+                    if message:
+                        expect(row["receipt"] in message and message.strip() == answer.strip(), "child answer mismatch")
+        expect(not any(e["type"] == "command_execution" for e in events), "parent used shell")
         answer = answer.replace(row["receipt"], "")
     else:
         expect("codex-adapter/runtime.md" in commands_text and "Studio execution in Codex" in outputs,
                "runtime not observed")
+        expect(observed("codex-adapter/runtime.md", commands), "partial runtime")
         for current in {name, ALIASES.get(name, name)}:
             path = f".claude/skills/{current}/SKILL.md"
             expect(path in commands_text and f"name: {current}" in outputs, "no read evidence: " + path)
+            expect(observed(path, commands), "partial skill: " + current)
         if name in ALIASES:
             alias = ALIASES[name]
             expect(answer.strip().startswith(f"/{name} is now /{alias}. Running /{alias}."),
@@ -60,10 +92,25 @@ def assess(row):
             for value in ("story_granularity", "review_mode", "workflow", "locked", "LOCAL OVERRIDE"):
                 expect(value.lower() in answer.lower(), "missing setting/legend: " + value)
         if name == "sprint-status":
-            expect("plan-math.sh" in commands_text and "65" in outputs and "50" in outputs,
-                   "sprint arithmetic was not observed")
+            expect(any("cat " in e.get("command", "") and "sprint-status.yaml" in e["command"]
+                       and "story-006" in e.get("aggregated_output", "")
+                       and "Waiting on physics ADR acceptance" in e["aggregated_output"] for e in events), "missing sprint data")
         if name == "skill-test":
-            expect("skill-lint.sh" in commands_text, "linter not run")
+            for index in range(1, 8):
+                expect(f"Check {index}" in answer, "missing static check " + str(index))
+            expect("brainstorm/SKILL.md" in commands_text, "missing target for static check")
+        if name.startswith("team-") and name != "team-release":
+            size = "small" if name in {"team-combat","team-qa","team-polish"} else "studio"
+            configured = [i for i,e in enumerate(events) if e in commands and "resolve_config" in e["command"]
+                          and "team.size: " + size in e.get("aggregated_output","")]
+            spawns = [i for i,e in enumerate(events) if e.get("tool") == "spawn_agent" and e.get("receiver_thread_ids")]
+            waits = [i for i,e in enumerate(events) if e.get("tool") == "wait" and e.get("status") == "completed"]
+            expect(configured, "team configuration not observed")
+            if spawns or name in {"team-audio","team-level"}:
+                expect(configured and spawns and waits and configured[0] < min(spawns) <= max(spawns) < max(waits),
+                       "expected configuration, delegation and wait in sequence")
+            if name == "team-level":
+                expect(len(spawns) >= 3, "three direction roles expected")
         if name == "team-release":
             expect("spawn_agent" not in row["tools"], "advanced before stage gate")
     if name == "community-manager":
@@ -72,11 +119,18 @@ def assess(row):
         expect(answer.strip().replace("*","").replace(chr(96),"").partition("\n")[0].strip().endswith(
             "REALISTIC" if name == "producer" else "APPROVE"), "gate token must come first")
     if name == "systems-designer":
-        for pattern in ["10", "50", "100", "20", "range", "type", "example"]:
+        for pattern in ["10", "50", "100", "20", "range", "type"]:
             expect(pattern in answer.lower(), "missing formula evidence: " + pattern)
+        expect(re.search(r"example|worked calculation", answer, re.I), "missing worked example")
     if name == "producer":
         expect(not re.search("PR-SPRINT: (CONCERNS|UNREALISTIC|NOT ASSESSED)", answer),
                "unexpected sprint verdict")
+    check(name, answer, commands, row.get("tools", []), expect)
+    if name == "story-done":
+        answer = "\n".join(e["text"] for e in events if e["type"] == "agent_message")
+    if name == "create-control-manifest":
+        answer = "\n".join(e["text"] for e in events if e["type"] == "agent_message")
+        expect(answer.find("ADR-0001") < answer.lower().rfind("confirm"), "preview before approval")
     errors.extend("missing: " + token for token in missing(RULES[kind][name], answer))
     return errors
 
@@ -88,18 +142,18 @@ def coverage(root):
         require(names == rules.keys(), f"Update outcome rules for {kind}: {names ^ rules.keys()}")
         for rule in rules.values():
             missing(rule, "")
+    require(len(representatives(specs)) == sum(map(len, RULES.values())), "Missing selected case")
     return specs
 
 
 def audit(folder, signature):
     specs = coverage(ROOT)
     results = {}
-    for key, spec in specs.items():
-        if not key.endswith("/1"):
-            continue
+    env = environment()
+    for key, spec in representatives(specs).items():
         name = key.split("/")[1]
         path = folder / (key.replace("/", "-") + ".json")
-        data = {"reference":spec["spec"], "branch":BRANCHES.get(name, "alias" if name in ALIASES else "representative"),
+        data = {"reference":spec["spec"], "branch":"alias" if name in ALIASES else "adapted " + key.split("/")[-1],
                 "state":"NOT_RUN", "issues":[]}
         results[key] = data
         if not path.exists():
@@ -108,8 +162,12 @@ def audit(folder, signature):
         if row["key"] != key or row.get("tree") != signature or row.get("spec") != spec["hash"]:
             data["state"] = "STALE" if row["status"] != "ERROR" else "ERROR"
             continue
+        data["reusable"] = bool(current(row, key, spec, signature, env))
+        data["trace"] = "parent only" if key.startswith("agents/") else "skill tools"
         data["issues"] = assess(row)
-        data["state"] = "CHECKS_PASSED" if not data["issues"] else "REVIEW"
+        data["state"] = "REVIEW" if data["issues"] else "CHECKS_PASSED" if data["reusable"] else "HISTORICAL"
+        if "checksum" in row and not data["reusable"] and row["status"] == "CAPTURED":
+            data["state"] = "STALE"
         data["evidence"] = path.name
         data["sha256"] = digest(path.read_bytes())
     return {"commit":git("rev-parse", "HEAD"), "tree":signature, "catalog_size":len(specs),
@@ -120,10 +178,14 @@ def save_report(folder, signature):
     report = audit(folder, signature)
     folder.mkdir(exist_ok=True)
     (folder / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
-    lines = ["# Studio regression", "", "Necessary checks only. Unexecuted branches remain unverified.", "",
-             "| Entry | Branch | Evidence | Outstanding checks |","|---|---|---|---|"]
-    for key, r in report["entries"].items():
-        state = r["state"]
+    counts = report["summary"]
+    lines = ["# 工作室回归报告", "", " · ".join(f"{k} {v}" for k,v in counts.items()), "",
+             "每个入口一个代表场景。Agent 仅记录父会话可见的步骤。历史结果通过当前断言，但缺少新版校验信息，不复用。", "",
+             "| 入口 | 参考用例 | 结果与证据 | 待核查 |","|---|---|---|---|"]
+    labels = {"REVIEW":"需复核", "STALE":"需重测", "NOT_RUN":"未运行", "ERROR":"错误",
+              "HISTORICAL":"历史结果", "CHECKS_PASSED":"本次检查通过"}
+    for key, r in sorted(report["entries"].items(), key=lambda entry: list(labels).index(entry[1]["state"])):
+        state = labels[r["state"]]
         if "evidence" in r:
             state = f"[{state}]({r['evidence']})"
         issues = ", ".join(r["issues"]).replace("|","/").replace("\n"," ")

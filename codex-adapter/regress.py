@@ -12,13 +12,15 @@ import time
 import tomllib
 
 from behavior import snapshot
-from cases import agent_input
+from audit import environment, current, checksum
+from datetime import date
+from cases import agent_input, representatives
 from audit import assess, coverage, save_report
 from studio import ROOT, digest, git, require
 from unity import deploy
 
 
-def run_case(base, key, spec):
+def run_case(base, key, spec, as_of):
     kind, name, number = key.split("/")
     with tempfile.TemporaryDirectory() as tmp:
         project = Path(tmp).resolve() / "Studio"
@@ -36,7 +38,7 @@ def run_case(base, key, spec):
             bound.write_text("developer_instructions = " + json.dumps(config["developer_instructions"] + receipt))
             cmd += ["-s", "read-only", "-c", f'agents.{name}.description={json.dumps(config["description"])}',
                     "-c", f'agents.{name}.config_file={json.dumps(str(bound))}']
-            prompt = (f"Call spawn_agent exactly once with agent_type={name}, fork_context=false and a complete standalone message. This configured custom Codex role is required. "
+            prompt = (f"Call spawn_agent exactly once with agent_type={name}, task_name=studio_role, fork_context=false and a complete standalone message. This configured custom Codex role is required. "
                       "Parent: do not inspect files or run commands, only spawn and wait. "
                       "Return its complete answer verbatim including its receipt. If unavailable report BLOCKED and the exact reason. "
                       "Pass the following brief unchanged:\n"
@@ -45,12 +47,17 @@ def run_case(base, key, spec):
                       "Report approvals needed, never claim unperformed actions.\n" + request)
         else:
             from scenarios import skill_input
-            prompt = skill_input(project, name, spec)
+            prompt = skill_input(project, name, spec, as_of)
             scope = ("Isolated fixture. Follow the installed Skill, including its runtime, original file, "
                      "and required helpers. Use English. Stop for required confirmations. Do not deploy, "
                      "publish, install packages, access the network, interact with real editors or use "
                      "outside files. No user approvals have been supplied. Never change Git settings.")
             cmd += ["-s", "workspace-write", "-c", "developer_instructions=" + json.dumps(scope)]
+            if name.startswith("team-") or name == "code-review":
+                for role in sorted((project / ".codex/agents").glob("*.toml")):
+                    description = tomllib.loads(role.read_text())["description"]
+                    cmd += ["-c", f"agents.{role.stem}.description={json.dumps(description)}",
+                            "-c", f"agents.{role.stem}.config_file={json.dumps(str(role))}"]
         before = snapshot(project)
         started = time.monotonic()
         run = subprocess.run(cmd + [prompt], cwd=project, capture_output=True, text=True,
@@ -91,15 +98,13 @@ def main():
     args = parser.parse_args()
     os.chdir(ROOT)
     catalog = coverage(ROOT)
-    selected = {k: v for k,v in catalog.items() if k.endswith("/1") and
+    selected = {k: v for k,v in representatives(catalog).items() if
                 (args.kind == "all" or k.startswith(args.kind + "/")) and
                 (not args.names or k.split("/")[1] in args.names)}
     require(selected and set(args.names) <= {k.split("/")[1] for k in selected}, "Unknown case")
     output = Path(git("rev-parse", "--git-path", "studio-runs")).resolve()
     output.mkdir(exist_ok=True)
-    cli = subprocess.check_output(["codex", "--version"], text=True).strip()
-    suite = digest(b"".join(Path("codex-adapter", script + ".py").read_bytes()
-                             for script in ("regress", "cases", "context", "scenarios")))
+    env = environment()
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp).resolve() / "Base"
         for directory in ["Assets", "Packages", "ProjectSettings"]:
@@ -111,19 +116,21 @@ def main():
             path = output / (key.replace("/", "-") + ".json")
             if args.resume and path.exists():
                 prior = json.loads(path.read_bytes())
-                if (prior.get("tree") == signature and prior.get("suite") == suite
-                        and prior.get("cli") == cli and prior.get("status") == "CAPTURED" and not assess(prior)):
+                if current(prior, key, selected[key], signature, env) and not assess(prior):
                     return "CAPTURED"
             try:
-                result = run_case(base, key, selected[key])
+                as_of = date.today()
+                result = run_case(base, key, selected[key], as_of)
+                result["date"] = as_of.isoformat()
             except Exception as error:
                 result = {"key":key, "status":"ERROR", "reason":str(error)[:300]}
-            result.update(tree=signature, suite=suite, cli=cli, spec=selected[key]["hash"])
+            result.update(tree=signature, spec=selected[key]["hash"], **env)
+            result["checksum"] = checksum(result)
             if path.exists():
                 history = output / "history"
                 history.mkdir(exist_ok=True)
                 shutil.copyfile(path, history / f"{path.stem}-{time.time_ns()}.json")
-            temp = path.with_suffix(".tmp")
+            temp = path.with_suffix(f".{os.getpid()}.tmp")
             temp.write_text(json.dumps(result, ensure_ascii=False, indent=2))
             temp.replace(path)
             print(key, result["status"], result.get("reason",""), flush=True)
@@ -135,7 +142,8 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as executor:
             results = list(executor.map(execute, selected))
         save_report(output, signature)
-        require(all(r == "CAPTURED" for r in results), "Incomplete evidence. Inspect reports.")
+        if not all(r == "CAPTURED" for r in results):
+            raise SystemExit("Incomplete evidence. Inspect reports.")
 
 
 if __name__ == "__main__":

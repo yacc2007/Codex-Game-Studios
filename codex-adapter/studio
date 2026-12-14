@@ -8,14 +8,22 @@ for python in python3 python3.14 python3.13 python3.12 python3.11 /opt/homebrew/
         case "${1:-}" in
             audit) exec "$python" -B audit.py ;;
             regress) shift; exec "$python" -B regress.py "$@" ;;
-            verify) shift; exec "$python" -B verify.py "$@" ;;
+            verify)
+                shift
+                if [ "$#" -eq 1 ] && [ "$1" = --full ]; then
+                    "$python" -B verify.py
+                    exec "$python" -B regress.py all --resume
+                fi
+                exec "$python" -B verify.py "$@" ;;
             sync)
+                shift
+                case "$*" in ""|--full) ;; *) echo "Usage: studio sync [--full]" >&2; exit 2 ;; esac
                 "$python" -B studio.py sync
                 if ! git diff --quiet HEAD -- ../.claude/scripts ../.claude/hooks; then
                     echo "Review changed upstream scripts, then run ./codex-adapter/studio verify."
                     exit 2
                 fi
-                exec "$python" -B verify.py ;;
+                exec "$adapter/studio" verify "$@" ;;
             install|update) cd "$project_dir"; exec "$python" -B "$adapter/unity.py" "$@" ;;
         esac
         if [ "${1:-}" = test ]; then

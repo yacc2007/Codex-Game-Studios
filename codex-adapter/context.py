@@ -2,6 +2,9 @@
 from cases import put
 
 CONTEXT = {
+    "localization-lead": "New project, no assets yet. Unity Localization, English to French, CSV handoff. We approve a proposed workflow. Include ownership and an example schema.",
+    "qa-tester": "Use TC-SAVE-NNN case IDs. Cover separate round trips for each system, overwriting, backwards compatibility and corrupted data. Assume exact position, previous-version migration and rejection of invalid files.",
+
     "performance-analyst": "PC build, steady representative frame. The approved target is 60 FPS at 1080p on the measured PC, no frame cap or VSync. Report absolute timings, bottleneck, budget margin and first steps.",
     "producer": """Sprint capacity is 240 person-hours, 60 per member net of meetings, 8 hours/day.
 Ordered stories with their single owner, estimate and dependencies:
@@ -22,8 +25,13 @@ Movement is injected, targets are sensed every 0.2 seconds. Patrol resumes after
 Provide the tree and documented draft scaffold in chat.""",
     "engine-programmer": """Approved design: Unity C#, fixed-capacity pool of Projectile, exhaustion returns
 failure. Include a concrete draft with no hot-path allocations in your reply.""",
-    "gameplay-programmer": """We agreed on Unity C#, a combo state machine with data-driven timing.
-A timeout or interruption resets the chain. Provide a commented draft in chat.""",
+    "ue-replication-specialist": "Approved: use UE 5.6 C++ character, no GAS. Show the annotated declaration and replication code in the answer.",
+    "ue-umg-specialist": "Approved: fixed 20 slots, Blueprint UMG. Draft the complete widget hierarchy and update bindings.",
+    "ue-gas-specialist": "Approved: C++ ability, existing ability system. Show a concrete draft and activation lifecycle in chat.",
+    "security-engineer": "Review the local synthetic file against the complete Save Data Security checklist. Include confidentiality of sensitive fields and migration safety. Defensive findings only.",
+    "technical-artist": "Unity URP, opaque mesh, budget two texture samples. Provide a proposed Shader Graph node specification for review. Art direction is pending.",
+    "sound-designer": "The airy stylized approach is approved. Give a complete draft audio asset sheet with numeric design targets and positioning in the mix.",
+    "ui-programmer": "The design is approved. Draft the control and events in chat with accessible keyboard and pointer interactions.",
     "godot-gdextension-specialist": """Approved: Godot 4.7 with matching godot-cpp. Header world.hpp declares
 vendor::World with void step(double dt). Draft a minimal binding class, registration and entry point in chat.""",
     "godot-csharp-specialist": """Approved: Godot .NET 4.7, Enemy.cs, integer starting health default 100,

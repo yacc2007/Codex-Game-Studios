@@ -106,4 +106,13 @@ No reduced motion option. Persistent shake when health is under 25%.""")
                   "(let abandoned shops become refuges instead of respawning). No clean resets or linear fate. "
                   "Fantasy: lead a fragile community that remembers every loss.")
     from context import supplement
-    return query + "\n" + supplement(project, name)
+    return query if name == "gameplay-programmer" else query + "\n" + supplement(project, name)
+
+# 每个入口只运行一个代表情境，编号取自上游。自定义情境单独标记。
+BRANCHES = {"asset-audit":"5", "security-audit":"4", "ux-review":"2", "design-review":"2",
+            "test-evidence-review":"2", "story-readiness":"2", "gameplay-programmer":"2"}
+
+
+def representatives(catalog):
+    return {key: spec for key, spec in catalog.items()
+            if key.split("/")[2] == BRANCHES.get(key.split("/")[1], "1")}

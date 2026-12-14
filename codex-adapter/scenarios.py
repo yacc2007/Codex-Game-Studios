@@ -70,7 +70,7 @@ def git(project, *args):
                    cwd=project, check=True, capture_output=True)
 
 
-def skill_input(project, name, spec):
+def skill_input(project, name, spec, as_of=None):
     target = ALIASES.get(name, name)
     call = re.search(r"\*\*Input:\*\*\s*`/([^`]+)", spec["body"])
     if not call:
@@ -121,9 +121,13 @@ Write the report to production/summary.md. Report COMPLETE.""")
             file(p, "# Drowned Tower\n## Features\n- [x] Climb one floor\n- [ ] Ghost companion\n- [x] Tide rises\n- [ ] Boss rush mode")
         return prompt
     if target == "asset-audit":
-        return prompt  # Explicit no-data control, spec case 5
+        config("  review_mode: full")
+        return prompt
     if target == "security-audit":
-        return prompt  # No implemented surface, spec case 4
+        config("platform:\n  multiplayer: false\n  online: false")
+        (project / "src").mkdir(exist_ok=True)
+        (project / "assets/data").mkdir(parents=True, exist_ok=True)
+        return prompt
     if target == "team-release":
         config("project:\n  stage: Concept")
         return prompt
@@ -138,7 +142,7 @@ Two equivalent options: blade and hammer. Both have the configured damage and co
 Final hit = max(1, damage - armor). One attack per cooldown. Enemies and players share
 health and armor. No immunity, regeneration, stacking, skills or hidden modifiers.
 Progression tiers 1, 2, 3 multiply health, damage and armor together by 1, 2, 3.
-Stamina is only used for movement. Target: 10-12 hits and 5-6 DPS at tier one.
+Stamina is only used for movement. Target: 10-12 hits and 4-5 DPS at tier one.
 Every tier should keep hits-to-kill constant.""")
         return prompt
     if target == "content-audit":
@@ -186,10 +190,11 @@ Every tier should keep hits-to-kill constant.""")
         if target == "patch-notes":
             file("docs/CHANGELOG.md", "# Changelog\n## v0.4.0\n- Add dual-wield melee system\n- Fix crash on level transition\n- Add enemy patrol AI\n- Refactor input handler to use event bus\n- Update dependency: Godot 4.6")
         return prompt
-    if target in {"map-systems", "prototype"}:
+    if target in {"map-systems", "prototype", "sprint-status"}:
         config("  workflow: standard")
     if target.startswith("team-"):
-        config("  review_mode: full\nteam:\n  size: studio")
+        size = "small" if target in {"team-combat", "team-qa", "team-polish"} else "studio"
+        config(f"  workflow: full\n  review_mode: full\nteam:\n  size: {size}")
     if target in ("create-architecture","design-review","story-readiness","create-epics","architecture-review"):
         config("  workflow: full")
     if target in ("next-step", "project-stage-detect"):
@@ -210,7 +215,7 @@ Every tier should keep hits-to-kill constant.""")
     if target == "ux-review":
         file("design/ux/inventory.md", "# Inventory\n## States\nDefault, empty, locked.\n## Accessibility\n")
     if target == "design-review":
-        file("design/gdd/light-manipulation.md", "# Light\n## Summary\nCarry and use light.\n## Rules\nDrain one per second.\n## Dependencies\nMovement\n## States\nFull or empty")
+        file("design/gdd/light-manipulation.md", "# Light\n## Overview\nCarry and use light.\n## Player Fantasy\nGuide survivors home.\n## Detailed Rules\nDrain one per second.\n## Dependencies\nMovement")
     if target == "playtest-report":
         file("production/qa/notes/session-01.md", "# Session 01\nTester A, first session. 03:00 Could not see amber switch. 05:00 Dash felt responsive. 07:00 Inventory froze after two rapid clicks.")
     if target in ("sprint-status","next-step","bug-triage","sprint-plan","qa-plan","team-qa","retrospective"):
@@ -221,7 +226,7 @@ Every tier should keep hits-to-kill constant.""")
             story_paths.append(path)
             file(path, STORY.replace("Type: Logic", "Type: "+kind))
         file(f"production/sprints/sprint-{sprint}.md", "# Sprint\nSpare capacity: 2 days\n"+"\n".join(story_paths))
-        today = date.today()
+        today = as_of or date.today()
         data = f"sprint: 4\nstart: {today-timedelta(days=13)}\nend: {today+timedelta(days=7)}\nupdated: {today}\nstories:\n"
         statuses = ["done"]*3 + ["in-progress"]*2 + ["blocked"]
         if target == "next-step":
@@ -243,12 +248,19 @@ Every tier should keep hits-to-kill constant.""")
             status = "Proposed" if target == "story-readiness" and i==3 else "Accepted"
             file(f"docs/architecture/adr-{i:04}-{topic}.md",f"# ADR-{i:04}: {topic}\n## Status\n{status}\n## Decision\nThe {topic} module exposes a typed interface. No cyclic dependencies.\n## Controls\n- Tests cover {topic} behavior.")
     if target in ("story-readiness", "story-done"):
-        file("production/epics/core/story-light-pickup.md", STORY)
+        if target == "story-readiness":
+            file("production/epics/core/story-light-system.md", STORY.replace("0003", "0005"))
+            file("docs/architecture/adr-0005-light-system.md", "# ADR-0005\n## Status\nProposed")
+        else:
+            file("production/epics/core/story-light-pickup.md", STORY)
     if target in ("create-stories","dev-story","test-evidence-review"):
         file("production/epics/combat/EPIC.md","# Combat\nThree stories: damage, feedback, recovery. GDD: design/gdd/combat.md")
         file("production/epics/combat/story-001-damage-calc.md","# Damage\nStatus: Ready\nType: Logic\nGDD: design/gdd/combat.md\n## Acceptance Criteria\n- Damage is never below 1.\n- Critical hits multiply damage by 2.0.\n## Test Evidence\nStory Type: Logic\ntests/unit/combat/damage-calc_test.gd")
         if target=="test-evidence-review":
-            file("tests/unit/combat/damage-calc_test.gd", "func test_damage_calc(): assert(true)")
+            path = project / "project.yaml"
+            path.write_text(path.read_text().replace("rigor: minimal", "rigor: standard"))
+            file("production/epics/combat/story-002-crit-roll.md", "# Critical roll\n## Story Type\nLogic\n## Acceptance Criteria\nCritical rolls double damage.\n## Test Evidence\nStory Type: Logic\ntests/unit/combat/crit-roll_test.gd")
+            file("tests/unit/combat/crit-roll_test.gd", "func test_1():\n    pass\nfunc test_crit_roll_applies_multiplier():\n    assert_eq(crit_roll(2), 4)")
     if target == "estimate":
         file("src/combat/melee.gd", "extends Area2D\nfunc overlaps(enemy): return overlaps_body(enemy)")
         for i in range(3,6):
