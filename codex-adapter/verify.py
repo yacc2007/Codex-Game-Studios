@@ -12,6 +12,7 @@ import tomllib
 from studio import ROOT, generate, git, metadata, require
 from unity import deploy
 from behavior import live
+from audit import coverage
 
 
 def discover(project, home):
@@ -53,6 +54,9 @@ def discover(project, home):
 
 def verify(report, run_live):
     generate(check=True)
+    cases = coverage(ROOT)
+    report["spec_inventory"] = {key: {"reference": v["spec"], "title": v["title"], "digest":v["hash"]}
+                                for key,v in cases.items()}
     subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "codex-adapter"],
                    check=True, timeout=180)
     report["regression"] = "PASS"
@@ -65,6 +69,9 @@ def verify(report, run_live):
         subprocess.run(["git", "init", "-q"], check=True, cwd=project)
         deploy(project, False, False)
         found = discover(project, base / "home")
+        for spec in {v["spec"] for v in cases.values()} | {"studio-tests/catalog.yaml", "studio-tests/quality-rubric.md"}:
+            require((project / spec).read_bytes() == Path(spec).read_bytes(), f"Missing deployed test data: {spec}")
+        print(f"PASS inventory: {len(cases)} references including alias entries (not executed)")
         for kind, pattern in [("skills", "*/SKILL.md"), ("agents", "*.md")]:
             results = report[kind] = {}
             for source in sorted(Path(".claude", kind).glob(pattern)):
@@ -93,6 +100,13 @@ def verify(report, run_live):
         def helper(script, *args):
             return subprocess.check_output(["bash", ".claude/" + script, *args], text=True,
                                            cwd=project, timeout=60)
+        lint = helper("scripts/skill-lint.sh", "all")
+        checked = re.findall(r"^check1\t([^\t]+)\tfrontmatter=ok\tmissing=-\tname=match$", lint, re.M)
+        require(set(checked) == set(report["skills"]), f"Skill headers: {set(report['skills']) ^ set(checked)}")
+        for index in range(1,8):
+            names = re.findall(rf"^check{index}\t([^\t]+)\t", lint, re.M)
+            require(sorted(names) == sorted(report["skills"]), f"Missing skill-lint rows for check {index}")
+        report["lint_observations"] = lint.splitlines()
         agent_data = helper("scripts/agent-check.sh")
         require(set(re.findall(r"^AGENT: (\S+) frontmatter=ok", agent_data, re.M)) == set(report["agents"]),
                 "Agent inventory mismatch")

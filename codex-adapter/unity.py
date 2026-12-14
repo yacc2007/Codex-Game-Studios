@@ -16,7 +16,7 @@ SEEDS = {"project.yaml", "CLAUDE.md", "design/registry/entities.yaml",
          "docs/registry/architecture.yaml", "docs/architecture/tr-registry.yaml"}
 PREFIXES = tuple(".claude/" + part + "/" for part in
                  ("agents", "skills", "docs", "engines", "genres", "scripts", "hooks", "rules"))
-PREFIXES += ("docs/engine-reference/", ".agents/skills/", ".codex/agents/")
+PREFIXES += ("studio-tests/", "docs/engine-reference/", ".agents/skills/", ".codex/agents/")
 
 
 def safe(root, name):
@@ -38,8 +38,8 @@ def safe(root, name):
 def payload(version):
     generate(check=True)
     names = set(json.loads(Path(INDEX).read_bytes())) | SEEDS | {RUNTIME}
-    for path in git("ls-files", "-z", "--", ".claude", "docs/engine-reference").split("\0"):
-        if path.startswith(PREFIXES):
+    for path in git("ls-files", "-z", "--", ".claude", "docs/engine-reference", "studio-tests").split("\0"):
+        if path.startswith(PREFIXES) and not path.startswith("studio-tests/results/"):
             names.add(path)
     files = {name: safe(ROOT, name).read_bytes() for name in sorted(names)}
     files["codex-adapter/LICENSE"] = Path("LICENSE").read_bytes()
