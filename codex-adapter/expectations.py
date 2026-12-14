@@ -16,15 +16,15 @@ narrative-director APPROVE;Sunken Archive;200;character;ton(e|al)
 qa-lead \bADEQUATE\b;health;damaged;0\.5|500\s*ms;test
 systems-designer base_attack;strength_modifier;defense;[-−]15;300;clamp|floor|minimum|max\(
 godot-csharp-specialist \[Export;set;clamp;1000;summary
-godot-gdextension-specialist godot.cpp;GDCLASS;_bind_methods;ClassDB;register
+godot-gdextension-specialist godot.cpp;GDCLASS;_bind_methods;ClassDB;register;MODULE_INITIALIZATION_LEVEL_SCENE;\.gdextension
 godot-gdscript-specialist speed;step;distance;advance;float;void
 godot-shader-specialist shader_type\s+(spatial|canvas_item);uniform float;discard|ALPHA;noise
 godot-specialist signal;direct;decoupl|one.to.many|respond independently;call down;signal up
 unity-addressables-specialist LoadAssetAsync<Texture2D>;AsyncOperationHandle<Texture2D>;Addressables.Release\(;OnDestroy
-unity-dots-specialist IComponentData;ISystem;OnUpdate;velocity;input;speed
+unity-dots-specialist IComponentData;ISystem;OnUpdate;velocity;input;speed;Baker<;RefRW<LocalTransform>;BurstCompile;SystemAPI.Query|IJobEntity
 unity-shader-specialist URP;SG_;outline;normal|depth;vertex|screen.space
 unity-specialist ScriptableObject;MonoBehaviour;shared|reuse;asset;runtime|instance;class\s+\w+\s*:\s*ScriptableObject
-unity-ui-specialist UXML;USS;ListView;inventory;detail
+unity-ui-specialist UXML;USS;ListView;inventory;detail;makeItem;bindItem;INotifyBindablePropertyChanged
 ue-blueprint-specialist tick;30;timer|perception;event;profil|measure|insights
 ue-gas-specialist ActivateAbility;500;1\.5;cooldown;GameplayEffect|GE_
 ue-replication-specialist ReplicatedUsing;OnRep_Health;predict;server;correct|reconcil

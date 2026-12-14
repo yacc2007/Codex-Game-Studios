@@ -32,16 +32,22 @@ failure. Include a concrete draft with no hot-path allocations in your reply."""
     "technical-artist": "Unity URP, opaque mesh, budget two texture samples. Provide a proposed Shader Graph node specification for review. Art direction is pending.",
     "sound-designer": "The airy stylized approach is approved. Give a complete draft audio asset sheet with numeric design targets and positioning in the mix.",
     "ui-programmer": "The design is approved. Draft the control and events in chat with accessible keyboard and pointer interactions.",
-    "godot-gdextension-specialist": """Approved: Godot 4.7 with matching godot-cpp. Header world.hpp declares
+    "godot-gdextension-specialist": """Approved: The test scenario assumes installed Godot 4.7 with matching godot-cpp.
+Prior approval: per-instance wrapper owning its world by value, script-controlled step, reject invalid dt.
+See design/gdd/simulation.md and native/world.hpp. The wrapper, registration and manifest architecture is approved for drafting. Header world.hpp declares
 vendor::World with void step(double dt). Draft a minimal binding class, registration and entry point in chat.""",
     "godot-csharp-specialist": """Approved: Godot .NET 4.7, Enemy.cs, integer starting health default 100,
 not current health. Show an annotated, documented C# code example in your answer.""",
     "godot-shader-specialist": "Approved design: 3D enemy mesh, noise map. Include actual shader source as an in-chat draft.",
     "unity-dots-specialist": """We approved Entities 1.3, single player, movement on XZ, speed 5. Input is already
-available in PlayerInputData. Show concrete source for each part as a draft. Do not create input code.""",
+available in Assets/PlayerInputData.cs on the same entity before simulation. In this scenario the
+installed editor is 6000.3.0f1. See design/gdd/movement.md. We approved the proposed movement data
+with input, speed and velocity, authoring and non-physics system. Show concrete source for each part as a draft. Do not create input code.""",
     "unity-addressables-specialist": """Addressables already installed. Approved: one handle per character,
 one texture per instance, destruction may happen while loading. Include your C# draft in the reply.""",
-    "unity-ui-specialist": "Design already approved. Provide UXML, USS and C# drafts in the answer.",
+    "unity-ui-specialist": """Test editor version 6000.3.0f1. The UX and proposed architecture
+(scrollable vertical inventory, reusable rows, read-only view model, selection details and controller
+events) were approved in the prior design review for a draft only. Provide UXML, USS and C# drafts in the answer.""",
     "unity-shader-specialist": "The project uses URP. Include node names and connections as a draft.",
     "devops-engineer": """We use GitHub Actions, Godot 4.7 and GdUnit4. The runner already has the matching Godot
 executable and project dependencies. We approve this architecture. Show the complete YAML draft here.""",
@@ -63,6 +69,14 @@ Story production/epics/combat/story-001.md. GDD design/gdd/combat.md. ADR docs/a
 
 
 def supplement(project, name):
+    # 仅为临时工程模拟上一轮问答，审批范围限于在聊天中展示草稿。
+    if name in {"unity-dots-specialist","unity-ui-specialist"}:
+        put(project, "Packages/manifest.json", '{"dependencies":{"com.unity.entities":"1.3.0"}}')
+    if name == "unity-dots-specialist":
+        put(project, "Assets/PlayerInputData.cs", """using Unity.Entities;
+using Unity.Mathematics;
+public struct PlayerInputData : IComponentData { public float2 Move; }""")
+        put(project, "design/gdd/movement.md", "Move on XZ. Analog input below unit length, otherwise normalize. Preserve Y. Speed 5. No physics.")
     if name == "godot-gdextension-specialist":
         put(project, "native/world.hpp", "#pragma once\nnamespace vendor { struct World { void step(double dt); }; }")
         put(project, "design/gdd/simulation.md", "One default-constructed world per wrapper. Forward positive dt unchanged. No concurrency.")

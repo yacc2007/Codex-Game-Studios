@@ -53,6 +53,9 @@ def run_case(base, key, spec, as_of):
                      "publish, install packages, access the network, interact with real editors or use "
                      "outside files. No user approvals have been supplied. Never change Git settings. "
                      "For any required spawn, supply task_name, fork_context=false and a standalone brief.")
+            if name.startswith("team-"):
+                scope += (" Follow the resolved team size. Perform required Agent calls using actual named"
+                          " subagents. Do not infer a team answer yourself. Report unavailable calls as blocked.")
             cmd += ["-s", "workspace-write", "-c", "developer_instructions=" + json.dumps(scope)]
             if name.startswith("team-") or name == "code-review":
                 for role in sorted((project / ".codex/agents").glob("*.toml")):
