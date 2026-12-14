@@ -16,7 +16,8 @@ def check_case(skill, answer, commands):
             "Cannot confirm the runtime and source reads")
     text = answer.replace("*", "").replace("`", "")
     if skill == "team-ui":
-        require(all(s in text for s in ("team-ui", "--review", "Usage", "full|lean|solo")),
+        require(re.search(r"usage|用法|使用方法", text, re.I)
+                and re.search(r"[$/]team-ui[^\n]*--review\s+full\s*\|\s*lean\s*\|\s*solo", text),
                 "Missing usage/options")
         require("resolve_config" not in commands and "design/" not in commands, "Early exit bypassed")
     elif skill == "project-settings":

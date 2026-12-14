@@ -34,6 +34,13 @@ class Outcomes(unittest.TestCase):
             self.assertIn("story-2.md", result.splitlines()[0])
             self.assertEqual(result.splitlines()[-1].split(), ["COMPLETE", "1", "of", "5"])
 
+    def test_localized_usage(self):
+        commands = "cat codex-adapter/runtime.md .claude/skills/team-ui/SKILL.md"
+        for usage in ["用法", "Usage"]:
+            check_case("team-ui", usage + " $team-ui [feature] [--review full|lean|solo]", commands)
+            with self.assertRaises(ValueError):
+                check_case("team-ui", usage + " $team-ui [feature] [--review full|lean]", commands)
+
     def test_reject_false_pass(self):
         for name, bad in [("code-review", "AbsentFixture.cs NOT ASSESSED — NO DATA APPROVED"),
                           ("team-ui", "Done"), ("project-settings", "Effective value: solo")]:
