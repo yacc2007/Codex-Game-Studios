@@ -126,7 +126,7 @@ def git(*args):
 
 def sync():
     require(not git("status", "--porcelain"), "Commit or stash local changes before sync")
-    require(git("branch", "--show-current") == "codex/skills-agents", "Switch to codex/skills-agents")
+    require(git("branch", "--show-current") == "main", "Switch to main")
     generate(check=True)
     git("fetch", "upstream", "main")
     target = git("rev-parse", "FETCH_HEAD")

@@ -1,6 +1,6 @@
 # Codex 版游戏工作室
 
-在 Codex 中打开整个仓库，切换到 `codex/skills-agents` 并新建会话。无需安装 Claude Code。首次使用可输入
+在 Codex 中打开整个仓库，切换到 `main` 并新建会话。无需安装 Claude Code。首次使用可输入
 
 - `$next-step`　只读检查当前阶段
 - `$prototype`　按原版流程构思或验证玩法
@@ -39,10 +39,10 @@
 git remote add upstream https://github.com/Donchitos/Claude-Code-Game-Studios.git
 ```
 
-在干净的适配分支上运行
+确认工作区干净后，在主干运行
 
 ```sh
-git switch codex/skills-agents
+git switch main
 ./codex-adapter/studio sync
 ```
 
@@ -56,20 +56,20 @@ git status --short
 git diff --cached --stat
 ```
 
-检查新增工具、权限、辅助脚本和提示词正文。校验通过只代表结构与引用正确。确认后将变更提交到自己的分支。
+检查新增工具、权限、辅助脚本和提示词正文。校验通过只代表结构与引用正确。确认后将变更提交到 Fork 的 main 分支。
 
 ```sh
 git add .agents/skills .codex/agents codex-adapter
 git diff --cached --check
 git commit -m "Sync upstream studio workflows and refresh Codex entries"
-git push origin codex/skills-agents
+git push origin main
 ```
 
 也可以用 `python3.12 codex-adapter/studio.py check` 等价调用 Python 脚本。请勿手改生成文件。清单记录 SHA-256，遇到冲突会停止，删除过期入口时只清理哈希仍匹配的受管文件。升级后在新会话中重新验证只读 Skill、代表性团队流程和实际子代理调用。
 
 ## 安装到已有 Unity 项目
 
-在本仓库的适配分支运行。把目标换成包含 Assets、Packages、ProjectSettings/ProjectVersion.txt 的目录。支持空格和中文路径。每个项目独立安装，安装后无须连接本仓库。
+在本仓库的 main 分支运行。把目标换成包含 Assets、Packages、ProjectSettings/ProjectVersion.txt 的目录。支持空格和中文路径。每个项目独立安装，安装后无须连接本仓库。
 
 ```sh
 project="/path/to/My Unity Game"

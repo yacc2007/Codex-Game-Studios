@@ -55,7 +55,6 @@ class Studio(unittest.TestCase):
             (up / "CLAUDE.md").write_text("Studio")
             commit(up)
             run(up, "git", "clone", "-o", "upstream", str(up), str(repo))
-            run(repo, "git", "switch", "-c", "codex/skills-agents")
             (repo / "codex-adapter").mkdir()
             for name in ("studio.py", "runtime.md"):
                 shutil.copy(ROOT / "codex-adapter" / name, repo / "codex-adapter")
@@ -64,6 +63,11 @@ class Studio(unittest.TestCase):
             original.unlink()
             skill("new")
             commit(up)
+            # 非主干同步应在合并前停止，切回主干后可正常更新。
+            run(repo, "git", "switch", "-c", "feature")
+            studio("sync", ok=False)
+            self.assertEqual(run(repo, "git", "status", "--porcelain"), "")
+            run(repo, "git", "switch", "main")
             studio("sync")
             studio("check")
             entry = repo / ".agents/skills/new/SKILL.md"
