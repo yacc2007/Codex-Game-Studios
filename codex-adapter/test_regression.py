@@ -30,7 +30,7 @@ class Regression(unittest.TestCase):
                 (project / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.0f1")
                 for path in ("project.yaml", "CLAUDE.md"):
                     (project / path).write_bytes(files[path])
-                if name in ("scope-check", "patch-notes", "write-changelog", "changelog"):
+                if name in ("propagate-design-change", "scope-check", "patch-notes", "write-changelog", "changelog"):
                     subprocess.run(["git","init","-q"], cwd=project, check=True)
                 if kind == "agents":
                     prompt = agent_input(project, name, spec)

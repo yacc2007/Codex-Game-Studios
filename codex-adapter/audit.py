@@ -101,7 +101,7 @@ def assess(row):
             expect("brainstorm/SKILL.md" in commands_text, "missing target for static check")
         if name.startswith("team-") and name != "team-release":
             size = "small" if name in {"team-combat","team-qa","team-polish"} else "studio"
-            configured = [i for i,e in enumerate(events) if e in commands and "resolve_config" in e["command"]
+            configured = [i for i,e in enumerate(events) if "resolve_config" in e.get("command","") and "=== end ===" in e.get("aggregated_output","")
                           and "team.size: " + size in e.get("aggregated_output","")]
             spawns = [i for i,e in enumerate(events) if e.get("tool") == "spawn_agent" and e.get("receiver_thread_ids")]
             waits = [i for i,e in enumerate(events) if e.get("tool") == "wait" and e.get("status") == "completed"]

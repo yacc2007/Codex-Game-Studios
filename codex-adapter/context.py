@@ -6,7 +6,7 @@ CONTEXT = {
     "qa-tester": "Use TC-SAVE-NNN case IDs. Cover separate round trips for each system, overwriting, backwards compatibility and corrupted data. Assume exact position, previous-version migration and rejection of invalid files.",
 
     "performance-analyst": "PC build, steady representative frame. The approved target is 60 FPS at 1080p on the measured PC, no frame cap or VSync. Report absolute timings, bottleneck, budget margin and first steps.",
-    "producer": """Sprint capacity is 240 person-hours, 60 per member net of meetings, 8 hours/day.
+    "producer": """Show the point-based buffer calculation alongside resource capacity. Sprint capacity is 240 person-hours, 60 per member net of meetings, 8 hours/day.
 Ordered stories with their single owner, estimate and dependencies:
 1. Input action map — A, 2 points, 16h, no dependencies.
 2. HUD theme — B, 2 points, 16h, no dependencies.
@@ -25,7 +25,7 @@ Movement is injected, targets are sensed every 0.2 seconds. Patrol resumes after
 Provide the tree and documented draft scaffold in chat.""",
     "engine-programmer": """Approved design: Unity C#, fixed-capacity pool of Projectile, exhaustion returns
 failure. Include a concrete draft with no hot-path allocations in your reply.""",
-    "ue-replication-specialist": "Approved: use UE 5.6 C++ character, no GAS. Show the annotated declaration and replication code in the answer.",
+    "ue-replication-specialist": "Approved: use the pinned UE 5.8 C++ character, no GAS. Only the owner sees exact HP. Jump landing damage is calculated from server-observed fall distance. Show the annotated declaration and replication code in the answer.",
     "ue-umg-specialist": "Approved: fixed 20 slots, Blueprint UMG. Draft the complete widget hierarchy and update bindings.",
     "ue-gas-specialist": "Approved: C++ ability, existing ability system. Show a concrete draft and activation lifecycle in chat.",
     "security-engineer": "Review the local synthetic file against the complete Save Data Security checklist. Include confidentiality of sensitive fields and migration safety. Defensive findings only.",
@@ -63,6 +63,9 @@ Story production/epics/combat/story-001.md. GDD design/gdd/combat.md. ADR docs/a
 
 
 def supplement(project, name):
+    if name == "godot-gdextension-specialist":
+        put(project, "native/world.hpp", "#pragma once\nnamespace vendor { struct World { void step(double dt); }; }")
+        put(project, "design/gdd/simulation.md", "One default-constructed world per wrapper. Forward positive dt unchanged. No concurrency.")
     if name == "lead-programmer":
         put(project, "design/gdd/combat.md", "# Damage\nDamage equals the configured base damage. No modifiers.")
         put(project, "production/epics/combat/story-001.md",

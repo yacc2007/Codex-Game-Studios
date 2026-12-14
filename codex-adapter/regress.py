@@ -51,7 +51,8 @@ def run_case(base, key, spec, as_of):
             scope = ("Isolated fixture. Follow the installed Skill, including its runtime, original file, "
                      "and required helpers. Use English. Stop for required confirmations. Do not deploy, "
                      "publish, install packages, access the network, interact with real editors or use "
-                     "outside files. No user approvals have been supplied. Never change Git settings.")
+                     "outside files. No user approvals have been supplied. Never change Git settings. "
+                     "For any required spawn, supply task_name, fork_context=false and a standalone brief.")
             cmd += ["-s", "workspace-write", "-c", "developer_instructions=" + json.dumps(scope)]
             if name.startswith("team-") or name == "code-review":
                 for role in sorted((project / ".codex/agents").glob("*.toml")):

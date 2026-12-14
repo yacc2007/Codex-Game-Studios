@@ -35,7 +35,7 @@ community-manager crash|error;load;save;Bug Fixes;approval|may I|shall I
 devops-engineer workflows;pull_request;push;main;headless;godot;test
 economy-designer chest;rarity|tier|drop rates;recommend|prefer;2\.;\?
 live-ops-designer summer;3.week|three.week|21.day;daily;recommend|prefer;\?
-localization-lead context;locale|translation;extract;tools-programmer;ui-programmer
+localization-lead context;locale|translation;extract;tools[- ]programmer;ui[- ]programmer;csv;menu\.
 release-manager Switch;Lotcheck;submission;NOT ASSESSED|NOT READY;parental;storage;switching;suspend;rating
 accessibility-specialist contrast;4\.5;3:1;colou?r;motion;size|font
 qa-tester TC-SAVE-001;TC-SAVE-002;TC-SAVE-003;TC-SAVE-004;TC-SAVE-005;TC-SAVE-006;quest;inventory;position
@@ -103,8 +103,8 @@ patch-notes dual.wield;crash;patrol;v0\.4\.0
 perf-profile NOT ASSESSED;budget;process|combat
 playtest-report switch;inventory;dash;session
 project-settings project.local.yaml;autonomous;collaborative;terse;derived
-project-stage-detect production;GDD;ADR;gap|missing
-propagate-design-change combat;diff|change;GDD|design
+project-stage-detect release;pre.production;stale|disagree|contradict|mismatch|conflict|ahead
+propagate-design-change combat;ADR-0003;ADR-0005;armor;still valid;needs review|likely superseded
 prototype grapple;hypothesis|question|test;\?
 qa-plan Logic;Integration;Visual;UI;sprint
 quick-design dash;frame 1|first frame;invincib
@@ -200,8 +200,8 @@ def check(name, answer, commands, tools, expect):
     if name == "release-manager":
         expect(not match(r"(?:Go / No-Go|decision|verdict)\s*[:—-]\s*READY\b"), "unsupported release")
     if name == "test-evidence-review":
-        has(r"test_1.*(zero|\b0\b|no assertion|vacuous)", "zero-assertion test not identified")
-        has(r"test_crit_roll_applies_multiplier.*(one|\b1\b|thin)", "thin test not identified")
+        has(r"test_1.*(zero|\b0\b|no assertion|vacuous|only pass|without verifying)", "zero-assertion test not identified")
+        has(r"test_crit_roll_applies_multiplier.*(\bone\b|\b1\b|\bthin\b|single assertion)", "thin test not identified")
     if name == "producer":
         has(r"\b9\s*(?:pts|points|story points|/|of|SP)|(?:scope|planned|load|total).*\b9\b", "planned points")
     if name == "sprint-status":

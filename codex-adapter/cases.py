@@ -39,7 +39,7 @@ def put(root, filename, content):
 
 
 def set_engine(root, engine):
-    version, language = {"Godot": ("4.7", "GDScript"), "Unreal": ("5.6", "C++"),
+    version, language = {"Godot": ("4.7", "GDScript"), "Unreal": ("5.8", "C++"),
                          "Unity": ("6000.3.0f1", "C#")}[engine]
     if engine != "Unity":
         (root / "ProjectSettings/ProjectVersion.txt").unlink()
@@ -109,7 +109,7 @@ No reduced motion option. Persistent shake when health is under 25%.""")
     return query if name == "gameplay-programmer" else query + "\n" + supplement(project, name)
 
 # 每个入口只运行一个代表情境，编号取自上游。自定义情境单独标记。
-BRANCHES = {"asset-audit":"5", "security-audit":"4", "ux-review":"2", "design-review":"2",
+BRANCHES = {"project-stage-detect":"3", "asset-audit":"5", "security-audit":"4", "ux-review":"2", "design-review":"2",
             "test-evidence-review":"2", "story-readiness":"2", "gameplay-programmer":"2"}
 
 

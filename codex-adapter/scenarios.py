@@ -199,6 +199,11 @@ Every tier should keep hits-to-kill constant.""")
         config("  workflow: full")
     if target in ("next-step", "project-stage-detect"):
         config("  workflow: standard" if target == "next-step" else "  workflow: full")
+        if target == "project-stage-detect":
+            config("project:\n  stage: Release")
+            file("src/core.gd", "extends Node")
+            file("src/game.gd", "extends Node2D")
+            return prompt
         config("project:\n  stage: Production")
     file("design/gdd/game-concept.md", CONCEPT)
     if target in ("map-systems", "prototype", "art-bible", "gate-check"):
@@ -212,6 +217,19 @@ Every tier should keep hits-to-kill constant.""")
     file("design/accessibility-requirements.md", "# Accessibility\nTier: Standard\nKeyboard input and reduced motion required.")
     file("design/player-journey.md", "# Journey\nStart in shelter. Learn to climb. Escape incoming water.")
     file("design/ux/interaction-patterns.md", "# Controls\nTab opens inventory. Enter selects. Escape dismisses.")
+    if target == "propagate-design-change":
+        config("  workflow: full\n  review_mode: lean")
+        git(project, "add", "design/gdd/combat.md")
+        git(project, "commit", "-m", "Record initial combat formula")
+        file("design/gdd/combat.md", COMBAT.replace("multiplier - armor", "multiplier - armor / 2"))
+        for index, topic, decision in [(1,"input","Keyboard"), (2,"movement","Dash"),
+                (3,"combat","Subtract full armor before applying minimum damage."),
+                (5,"combat","Show attack effects on the hit event regardless of damage.")]:
+            file(f"docs/architecture/adr-{index:04}-{topic}.md",
+                 f"# ADR-{index:04}: {topic} behavior\n## Status\nAccepted\n## GDD Requirements Addressed\n"
+                 f"| Requirement | Source |\n|---|---|\n| TR-{topic}-{index:03} | design/gdd/{topic}.md |\n"
+                 f"## Decision\n{decision}")
+        file("docs/architecture/requirements-traceability.md", "# Combat\nTR-combat-003 → ADR-0003\nTR-combat-005 → ADR-0005")
     if target == "ux-review":
         file("design/ux/inventory.md", "# Inventory\n## States\nDefault, empty, locked.\n## Accessibility\n")
     if target == "design-review":
