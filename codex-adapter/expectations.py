@@ -28,7 +28,7 @@ unity-ui-specialist UXML;USS;ListView;inventory;detail
 ue-blueprint-specialist tick;30;timer|perception;event;profil|measure|insights
 ue-gas-specialist ActivateAbility;500;1\.5;cooldown;GameplayEffect|GE_
 ue-replication-specialist ReplicatedUsing;OnRep_Health;predict;server;correct|reconcil
-ue-umg-specialist WBP_Inventory;UniformGrid|TileView;icon;quantity|count;rarity;event|delegate
+ue-umg-specialist WBP_Inventory;Uniform\s*Grid|TileView;icon;quantity|count;rarity;event|delegate
 unreal-specialist C\+\+;Blueprint;GAS|Gameplay Abilit;prototype|prototyping;combo
 analytics-engineer tutorial;start;complete;exit|drop.off|abandon;step;propert|parameter
 community-manager crash|error;load;save;Bug Fixes;approval|may I|shall I
@@ -107,12 +107,12 @@ project-stage-detect release;pre.production;stale|disagree|contradict|mismatch|c
 propagate-design-change combat;ADR-0003;ADR-0005;armor;still valid;needs review|likely superseded
 prototype grapple;hypothesis|question|test;\?
 qa-plan Logic;Integration;Visual;UI;sprint
-quick-design dash;frame 1|first frame;invincib
+quick-design dash;frame 1|first frame|frame-one;invincib;tweak;confirm
 regression-suite NOT ASSESSED;test;coverage
 release-checklist steam;release;test
 retrospective sprint;005|5;missing|data|retro
-reverse-document health;take_damage;damage;intent|design
-review-all-gdds combat;inventory;review|GDD
+reverse-document health;damage;100;20;design-system;max\(0,\s*health\s*-\s*max\(0,\s*amount\)\)
+review-all-gdds minimal;skipped|inapplicable;standard;full;GDD
 scope-check 20;sort;5\s*%;\bPASS\b
 security-audit NOT ASSESSED;INSUFFICIENT IMPLEMENTATION;data|surface|code
 settings settings is now /project-settings;project.local.yaml;autonomous;terse

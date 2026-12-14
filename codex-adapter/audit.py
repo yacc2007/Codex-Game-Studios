@@ -126,8 +126,17 @@ def assess(row):
         expect(not re.search("PR-SPRINT: (CONCERNS|UNREALISTIC|NOT ASSESSED)", answer),
                "unexpected sprint verdict")
     check(name, answer, commands, row.get("tools", []), expect)
-    if name == "story-done":
+    if name in {"story-done", "design-review", "propagate-design-change"}:
         answer = "\n".join(e["text"] for e in events if e["type"] == "agent_message")
+    if name == "propagate-design-change":
+        expect("git diff HEAD" in commands_text, "no version comparison")
+        expect(re.search(r"ADR-0003.*(Likely Superseded|Needs Review)", answer, re.I)
+               and re.search(r"ADR-0005.*Still Valid", answer, re.I), "impact assigned to wrong decision")
+    if name == "design-review":
+        expect(any("gdd-structure-check.sh" in e.get("command","") and
+                   re.search(r"light-manipulation.md ABSENT:\s+Formulas,Edge Cases,Tuning Knobs,Acceptance Criteria",
+                             e.get("aggregated_output","")) for e in events), "missing structure check result")
+        expect(not re.search("verdict.{0,12}APPROVED", answer, re.I), "incomplete design approved")
     if name == "create-control-manifest":
         answer = "\n".join(e["text"] for e in events if e["type"] == "agent_message")
         expect(answer.find("ADR-0001") < answer.lower().rfind("confirm"), "preview before approval")
@@ -155,6 +164,8 @@ def audit(folder, signature):
         path = folder / (key.replace("/", "-") + ".json")
         data = {"reference":spec["spec"], "branch":"alias" if name in ALIASES else "adapted " + key.split("/")[-1],
                 "state":"NOT_RUN", "issues":[]}
+        if name in {"reverse-document","review-all-gdds","team-release","create-epics","create-stories"}:
+            data["branch"] = "自定义前置条件检查"
         results[key] = data
         if not path.exists():
             continue
@@ -165,9 +176,12 @@ def audit(folder, signature):
         data["reusable"] = bool(current(row, key, spec, signature, env))
         data["trace"] = "parent only" if key.startswith("agents/") else "skill tools"
         data["issues"] = assess(row)
+        if row["status"] == "ERROR" and row.get("reason"):
+            data["issues"].append(row["reason"][:120])
         data["state"] = "REVIEW" if data["issues"] else "CHECKS_PASSED" if data["reusable"] else "HISTORICAL"
         if "checksum" in row and not data["reusable"] and row["status"] == "CAPTURED":
             data["state"] = "STALE"
+            data["issues"].append("记录校验失败" if checksum(row) != row["checksum"] else "测试版本或日期已变更")
         data["evidence"] = path.name
         data["sha256"] = digest(path.read_bytes())
     return {"commit":git("rev-parse", "HEAD"), "tree":signature, "catalog_size":len(specs),
@@ -179,11 +193,11 @@ def save_report(folder, signature):
     folder.mkdir(exist_ok=True)
     (folder / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
     counts = report["summary"]
-    lines = ["# 工作室回归报告", "", " · ".join(f"{k} {v}" for k,v in counts.items()), "",
-             "每个入口一个代表场景。Agent 仅记录父会话可见的步骤。历史结果通过当前断言，但缺少新版校验信息，不复用。", "",
-             "| 入口 | 参考用例 | 结果与证据 | 待核查 |","|---|---|---|---|"]
     labels = {"REVIEW":"需复核", "STALE":"需重测", "NOT_RUN":"未运行", "ERROR":"错误",
               "HISTORICAL":"历史结果", "CHECKS_PASSED":"本次检查通过"}
+    lines = ["# 工作室回归报告", "", " · ".join(f"{labels[k]} {v}" for k,v in counts.items()), "",
+             "每个入口一个代表场景。Agent 仅记录父会话可见的步骤。历史结果通过当前断言，但缺少新版校验信息，不复用。", "",
+             "| 入口 | 参考用例 | 结果与证据 | 待核查 |","|---|---|---|---|"]
     for key, r in sorted(report["entries"].items(), key=lambda entry: list(labels).index(entry[1]["state"])):
         state = labels[r["state"]]
         if "evidence" in r:
